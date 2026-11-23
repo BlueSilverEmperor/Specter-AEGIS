@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ORAN AEGIS: Tier-4 Control Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Outfit:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-haze: #020617;
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-main: #00f0ff;
+            --accent-glow: rgba(0, 240, 255, 0.3);
+            --emerald: #10b981;
+            --crimson: #ef4444;
+            --amber: #f59e0b;
+            --text-off: #cbd5e1;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg-haze);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* NEON GRID BACKGROUND */
+        body::before {
+            content: "";
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background-image: 
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            transform: perspective(500px) rotateX(60deg);
+            animation: grid-drift 20s linear infinite;
+            z-index: -1;
+            will-change: transform;
+            backface-visibility: hidden;
+            pointer-events: none;
+        }
+
+        @keyframes grid-drift {
+            from { transform: perspective(500px) rotateX(60deg) translateY(0); }
+            to { transform: perspective(500px) rotateX(60deg) translateY(50px); }
+        }
+
+        /* TOP NAVIGATION BAR */
+        header {
+            height: 70px;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .brand { font-family: 'Orbitron'; font-size: 1.2rem; letter-spacing: 4px; color: var(--accent-main); }
+        .top-stats { display: flex; gap: 2.5rem; }
+        .stat-item { text-align: center; }
+        .stat-label { font-size: 0.6rem; text-transform: uppercase; color: var(--text-off); letter-spacing: 1px; }
+        .stat-val { font-family: 'Share Tech Mono'; font-size: 1.1rem; color: #fff; }
+
+        /* MAIN CONTENT GRID */
+        main {
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: 320px 1fr 320px;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            overflow: hidden;
+        }
+
+        .panel { display: flex; flex-direction: column; gap: 1.5rem; }
+        
+        .glass-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .section-title {
+            font-family: 'Orbitron';
+            font-size: 0.75rem;
+            margin-bottom: 1.25rem;
+            color: var(--accent-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* SPECTRUM CORE */
+        .ribbon-wrapper { padding: 5px; background: rgba(0,0,0,0.6); border-radius: 12px; margin-bottom: 1rem; border: 1px solid var(--glass-border); }
+        #ribbon-v4 { width: 100%; height: 40px; display: block; border-radius: 4px; }
+
+        #waterfall { width: 100%; height: 140px; border-radius: 8px; border: 1px solid var(--glass-border); background: #000; }
+
+        /* AGENT DECK */
+        .agent-deck { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+        .agent-pill { 
+            background: rgba(255,255,255,0.03); 
+            border: 1px solid var(--glass-border); 
+            border-radius: 12px; 
+            padding: 1rem; 
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .agent-pill:hover { transform: translateY(-3px); background: rgba(255,255,255,0.06); }
+        .agent-name { font-family: 'Orbitron'; font-size: 0.6rem; margin-bottom: 0.5rem; }
+        .agent-coord { font-family: 'Share Tech Mono'; font-size: 0.8rem; color: var(--accent-main); }
+        .spark { height: 30px; margin-top: 0.75rem; width: 100%; }
+
+        /* SCENARIO BAR */
+        .scenario-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .scen-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .scen-btn:hover { border-color: var(--accent-main); background: rgba(0, 240, 255, 0.05); }
+        .scen-btn.active { border-color: var(--accent-main); background: var(--accent-glow); }
+        .scen-icon { font-size: 1rem; margin-bottom: 4px; }
+        .scen-title { font-size: 0.65rem; font-weight: 600; text-transform: uppercase; display: block; }
+
+        /* CONTROLS */
+        .slider-wrap { margin-bottom: 1rem; }
+        .slider-wrap label { font-size: 0.65rem; color: var(--text-off); display: block; margin-bottom: 6px; }
+        input[type=range] { width: 100%; accent-color: var(--accent-main); background: transparent; }
+
+        .btn-action {
+            width: 100%;
+            padding: 1rem;
+            border-radius: 12px;
+            border: none;
+            font-family: 'Orbitron';
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        .btn-start { background: var(--accent-main); color: #000; box-shadow: 0 0 20px var(--accent-glow); }
+        .btn-stop { background: var(--crimson); color: #fff; }
+
+        /* LOGS */
+        #term {
+            height: 140px;
+            font-family: 'Share Tech Mono';
+            font-size: 0.7rem;
+            background: rgba(0,0,0,0.5);
+            border-radius: 8px;
+            padding: 10px;
+            overflow-y: auto;
+            border: 1px solid var(--glass-border);
+            color: var(--emerald);
+            scrollbar-width: thin;
+            scrollbar-color: var(--glass-border) transparent;
+        }
+
+        .legend { display: flex; gap: 1rem; font-size: 0.55rem; color: var(--text-off); margin-top: 5px; }
+        .leg-ic { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">PROJECT <span style="font-weight:bold;">AEGIS</span> <span style="font-size:0.6rem; vertical-align:middle; opacity:0.6;">V4.0</span></div>
+        <div class="top-stats">
+            <div class="stat-item">
+                <div class="stat-label">System Throughput</div>
+                <div class="stat-val" id="top-tp">--%</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Sensing Latency</div>
+                <div class="stat-val" id="top-lat" style="color:var(--accent-main);">-- ms</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">O-RAN Energy</div>
+                <div class="stat-val" id="top-pwr" style="color:var(--emerald);">-- kWh</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Coordinator State</div>
+                <div class="stat-val" id="top-state">-</div>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button class="btn-action btn-start" id="btn-master-toggle" style="padding: 0.7rem 1.5rem; font-size:0.7rem;">INITIALIZE RIC</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- LEFT: INTELLIGENCE CONFIG -->
+        <div class="panel">
+            <div class="glass-card">
+                <div class="section-title"><i class="fa-solid fa-clapperboard"></i> MISSION SCENARIOS</div>
+                <div class="scenario-grid">
+                    <div class="scen-btn" onclick="setScenario('none', this)">
+                        <div class="scen-icon"><i class="fa-solid fa-flask"></i></div>
+                        <span class="scen-title">Custom</span>
+                    </div>
+                    <div class="scen-btn" onclick="setScenario('rush_hour', this)">
+                        <div class="scen-icon"><i class="fa-solid fa-car-side"></i></div>
+                        <span class="scen-title">Rush Hour</span>
+                    </div>
+                    <div class="scen-btn" onclick="setScenario('signal_war', this)">
+                        <div class="scen-icon"><i class="fa-solid fa-shield-virus"></i></div>
+                        <span class="scen-title">Signal War</span>
+                    </div>
+                    <div class="scen-btn" onclick="setScenario('green_night', this)">
+                        <div class="scen-icon"><i class="fa-solid fa-leaf"></i></div>
+                        <span class="scen-title">Green Night</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="section-title"><i class="fa-solid fa-sliders"></i> RF PARAMETERS</div>
+                <div class="slider-wrap">
+                    <label>Traffic Load / Occupancy (<span id="txt-traffic">30</span>%)</label>
+                    <input type="range" id="sl-traffic" min="0" max="100" value="30">
+                </div>
+                <div class="slider-wrap">
+                    <label>Fading Intensity (<span id="txt-fading">10</span>%)</label>
+                    <input type="range" id="sl-fading" min="0" max="100" value="10">
+                </div>
+                <div class="slider-wrap">
+                    <label>Simulation Speed (<span id="txt-speed">200</span>ms)</label>
+                    <input type="range" id="sl-speed" min="50" max="1000" step="50" value="200" style="direction: rtl;">
+                </div>
+                <div class="slider-wrap">
+                    <label>Jammer Profile</label>
+                    <select id="sel-jammer-profile" style="width:100%; background:rgba(0,0,0,0.5); color:#fff; border:1px solid var(--glass-border); border-radius:4px; padding:4px; font-size:0.65rem;">
+                        <option value="sweep">Sweep Jammer (Wide)</option>
+                        <option value="spot">Spot Jammer (Targeted)</option>
+                        <option value="comb">Comb Jammer (Multi-tone)</option>
+                    </select>
+                </div>
+                <button class="scen-btn" id="btn-jammer-v4" style="width:100%; text-align:center;">
+                    <i class="fa-solid fa-burst"></i> JAMMER: <span id="jammer-status">OFF</span>
+                </button>
+            </div>
+
+            <div class="glass-card" style="flex-grow:1; display:flex; flex-direction:column;">
+                <div class="section-title"><i class="fa-solid fa-terminal"></i> LIVE RIC TELEMETRY</div>
+                <div id="term"></div>
+            </div>
+        </div>
+
+        <!-- CENTER: SPECTRAL ORCHESTRATION -->
+        <div class="panel" style="gap:2rem;">
+            <div class="glass-card" style="padding:1rem;">
+                <div class="section-title" style="margin-bottom:0.5rem;"><i class="fa-solid fa-wave-square"></i> REAL-TIME SPECTRUM GRID (100 TOWERS)</div>
+                <div class="ribbon-wrapper">
+                    <canvas id="ribbon-v4"></canvas>
+                    <div class="legend">
+                        <div class="legend-item"><span class="leg-ic" style="background:var(--accent-main);"></span> MEC NODE</div>
+                        <div class="legend-item"><span class="leg-ic" style="background:var(--emerald);"></span> LOW LOAD</div>
+                        <div class="legend-item"><span class="leg-ic" style="background:var(--crimson);"></span> CONGESTION</div>
+                        <div class="legend-item" style="margin-left:auto; opacity:0.8;"><i class="fa-solid fa-hand-pointer"></i> CLICK TO BLOCK TOWER</div>
+                    </div>
+                </div>
+                <canvas id="waterfall"></canvas>
+            </div>
+
+            <div class="glass-card">
+                <div class="section-title"><i class="fa-solid fa-users-rays"></i> SWARM AGENT DECK (TIER-4 ATTENTION)</div>
+                <div class="agent-deck">
+                    <div class="agent-pill" id="agent-al">
+                        <div class="agent-name"><i class="fa-solid fa-microchip"></i> UE ALPHA</div>
+                        <div class="agent-coord" id="al-coord">TWR --</div>
+                        <div style="font-size:0.5rem; color:var(--text-off); margin-top:4px;" id="al-mod">--</div>
+                        <canvas class="spark" id="sp-al"></canvas>
+                    </div>
+                    <div class="agent-pill" id="agent-be">
+                        <div class="agent-name"><i class="fa-solid fa-tower-broadcast"></i> UE BETA</div>
+                        <div class="agent-coord" id="be-coord">TWR --</div>
+                        <div style="font-size:0.5rem; color:var(--text-off); margin-top:4px;" id="be-mod">--</div>
+                        <canvas class="spark" id="sp-be"></canvas>
+                    </div>
+                    <div class="agent-pill" id="agent-ga">
+                        <div class="agent-name"><i class="fa-solid fa-satellite-dish"></i> UE GAMMA</div>
+                        <div class="agent-coord" id="ga-coord">TWR --</div>
+                        <div style="font-size:0.5rem; color:var(--text-off); margin-top:4px;" id="ga-mod">--</div>
+                        <canvas class="spark" id="sp-ga"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: FORENSICS & SECURITY -->
+        <div class="panel">
+            <div class="glass-card">
+                <div class="section-title" style="color:var(--crimson);"><i class="fa-solid fa-shield-halved"></i> CYBERSECURITY IDS</div>
+                <div id="ids-log-v4" style="font-family:'Share Tech Mono'; font-size:0.75rem; color:var(--crimson); height:120px; overflow-y:auto; border:1px solid rgba(255,0,0,0.1); border-radius:8px; padding:5px;">
+                    <div style="opacity:0.4;">NOMINAL SENSING STATUS...</div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="section-title"><i class="fa-solid fa-microscope"></i> MICRO-CLUSTER FOCUS</div>
+                <div id="focus-label" style="font-family:'Orbitron'; font-size:0.7rem; margin-bottom:0.5rem;">TOWER: INTERFACE READY</div>
+                <canvas id="canvas-micro" style="width:100%; height:120px; background:rgba(0,0,0,0.5); border-radius:8px; border:1px solid var(--glass-border);"></canvas>
+                <div style="font-size:0.5rem; color:var(--text-off); margin-top:8px;">HIGH RES 1,000 BIN SPECTRUM ANALYZER</div>
+            </div>
+
+            <div class="glass-card" style="flex-grow:1; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+                <div style="font-size:0.6rem; color:var(--text-off); margin-bottom:1rem;">O-RAN PROJECT AEGIS MASTER</div>
+                <button class="btn-action btn-secondary" id="btn-purge-v4" style="width:80%; font-size:0.6rem; margin-bottom:0.5rem;">PURGE RICH ANALYTICS</button>
+                <button class="btn-action btn-secondary" id="btn-export-v4" style="width:80%; font-size:0.6rem;"><i class="fa-solid fa-download"></i> SESSION REPORT</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

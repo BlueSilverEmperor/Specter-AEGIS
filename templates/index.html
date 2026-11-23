@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spectral-Aegis | Senior SDR Control</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.4);
+            --success: #10b981;
+            --danger: #ef4444;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        #sdr-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: #ef4444;
+        }
+        #sdr-modal h1 { font-size: 2.5rem; margin-bottom: 15px; }
+        #sdr-modal p { color: var(--text-dim); font-size: 1.2rem; }
+
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            grid-column: 1 / span 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card);
+            padding: 15px 25px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-group { display: flex; gap: 8px; }
+        .btn-freq {
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: var(--text-dim);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .btn-freq:hover { border-color: var(--accent); color: var(--text); }
+        .btn-freq.active {
+            background: var(--accent);
+            color: var(--bg);
+            border-color: var(--accent);
+            font-weight: bold;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-success { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .badge-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+
+        .viz-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .viz-card h2 {
+            margin: 0 0 15px 0;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .metric-item { 
+            background: rgba(15, 23, 42, 0.5); 
+            padding: 12px; 
+            border-radius: 8px;
+        }
+        .metric-label { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 4px; }
+        .metric-value { font-size: 1.25rem; font-weight: bold; color: var(--accent); }
+
+        #gpu-badge.badge-success {
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+    </style>
+</head>
+<body>
+    <div id="sdr-modal">
+        <h1 style="display: flex; align-items: center; gap: 15px;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            SDR Hardware Disconnected
+        </h1>
+        <p>Mock mode disabled. Please plug in the PlutoSDR via USB to resume operations.</p>
+    </div>
+
+    <div class="dashboard-container">
+        <header>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <h1 style="font-size: 1.2rem; margin: 0; padding-right: 20px; border-right: 1px solid #334155;">Spectral-Aegis <span style="font-size: 0.7em; opacity: 0.5;">v2.3</span></h1>
+                <div class="btn-group" id="freq-buttons">
+                    <button class="btn-freq" onclick="setFreq(0)" id="btn-0">433M</button>
+                    <button class="btn-freq" onclick="setFreq(1)" id="btn-1">2.41G</button>
+                    <button class="btn-freq" onclick="setFreq(2)" id="btn-2">2.43G</button>
+                    <button class="btn-freq" onclick="setFreq(3)" id="btn-3">2.46G</button>
+                    <button class="btn-freq" onclick="setFreq(4)" id="btn-4">5.8G</button>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <div id="gpu-badge" class="status-badge">GPU: CPU</div>
+                <button id="mode-toggle" class="status-badge badge-success" style="cursor:pointer">AUTONOMOUS</button>
+                <div id="hardware-status" style="font-size: 0.7rem; color: var(--text-dim);">SDR: PROBING</div>
+            </div>
+        </header>
+
+        <div class="main-col" style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="viz-card">
+                <h2>Spectrum Intensity (PSD)</h2>
+                <canvas id="psdChart" height="150"></canvas>
+            </div>
+            <div class="viz-card">
+                <h2>I/Q Constellation</h2>
+                <div style="display: flex; justify-content: center;">
+                    <canvas id="constellationChart" style="max-width: 400px; max-height: 400px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="side-col" style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="viz-card">
+                <h2>Health & Latency</h2>
+                <div class="metric-group">
+                    <div class="metric-item">
+                        <div class="metric-label">Frequency</div>
+                        <div id="freq-val" class="metric-value">--</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Cycle Time</div>
+                        <div id="cycle-val" class="metric-value">0ms</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Handover Latency</div>
+                        <div id="latency-val" class="metric-value" style="color: #fbbf24;">0ms</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Signal Power</div>
+                        <div id="power-val" class="metric-value" style="color: #a78bfa;">-- dBm</div>
+                    </div>
+                </div>
+            </div>
+            <div class="viz-card">
+                <h2>AI Engine</h2>
+                <div class="metric-group">
+                    <div class="metric-item">
+                        <div class="metric-label">Learning Steps</div>
+                        <div id="step-count" class="metric-value">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">D3QN Loss</div>
+                        <div id="loss-val" class="metric-value">0.00</div>
+                    </div>
+                </div>
+                <canvas id="lossChart" height="100" style="margin-top: 15px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io({
+            transports: ['websocket', 'polling'],
+            upgrade: true
+        });
+
+        // --- Charts ---
+        const psdCtx = document.getElementById('psdChart').getContext('2d');
+        const psdChart = new Chart(psdCtx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 128}, (_, i) => i),
+                datasets: [{ 
+                    data: new Array(128).fill(-80), 
+                    borderColor: '#38bdf8', borderWidth: 2, pointRadius: 0, fill: true, tension: 0.4 
+                }]
+            },
+            options: { 
+                animation: false, 
+                responsive: true,
+                scales: { y: { min: -100, max: 20 }, x: { display: false } },
+                plugins: { legend: false }
+            }
+        });
+
+        const constCtx = document.getElementById('constellationChart').getContext('2d');
+        const constellationChart = new Chart(constCtx, {
+            type: 'scatter',
+            data: { datasets: [{ data: [], backgroundColor: '#10b981', pointRadius: 3 }] },
+            options: { 
+                animation: false, aspectRatio: 1, 
+                scales: { x: { min: -2, max: 2 }, y: { min: -2, max: 2 } },
+                plugins: { legend: false }
+            }
+        });
+
+        const lossChart = new Chart(document.getElementById('lossChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: Array.from({length: 20}, (_, i) => i), datasets: [{ data: new Array(20).fill(0), borderColor: '#f472b6' }] },
+            options: { animation: false, scales: { x: { display: false }, y: { display: false } }, plugins: { legend: false } }
+        });
+
+        // --- Logic ---
+        socket.on('connect', () => { 
+            document.getElementById('hardware-status').innerText = 'SDR: LINKED'; 
+            document.getElementById('hardware-status').style.color = 'var(--success)';
+        });
+
+        socket.on('metrics', (data) => {
+            try {
+                if (data.sdr_linked === false) {
+                    document.getElementById('sdr-modal').style.display = 'flex';
+                    const hw = document.getElementById('hardware-status');
+                    hw.innerText = 'SDR: DISCONNECTED';
+                    hw.style.color = '#ef4444';
+                    return; // FREEZE THE DASHBOARD
+                } else {
+                    document.getElementById('sdr-modal').style.display = 'none';
+                }
+
+                document.getElementById('freq-val').innerText = data.frequency.toFixed(3) + ' GHz';
+                document.getElementById('cycle-val').innerText = Math.round(data.cycleTime) + 'ms';
+                document.getElementById('step-count').innerText = data.train_steps;
+                document.getElementById('loss-val').innerText = data.ai_loss.toFixed(3);
+                document.getElementById('latency-val').innerText = (data.latency || 0).toFixed(2) + 'ms';
+                document.getElementById('power-val').innerText = (data.power_dbm || 0).toFixed(1) + ' dBm';
+
+                if (data.psd) {
+                    psdChart.data.datasets[0].data = data.psd;
+                    psdChart.update('none');
+                }
+                if (data.i_vals) {
+                    constellationChart.data.datasets[0].data = data.i_vals.map((v, i) => ({ x: v, y: data.q_vals[i] }));
+                    constellationChart.update('none');
+                }
+                lossChart.data.datasets[0].data.push(data.ai_loss);
+                lossChart.data.datasets[0].data.shift();
+                lossChart.update('none');
+
+                // GPU
+                const gpu = document.getElementById('gpu-badge');
+                gpu.innerText = data.gpu_active ? 'GPU: ACCEL' : 'GPU: CPU';
+                gpu.className = data.gpu_active ? 'status-badge badge-success' : 'status-badge';
+
+                // SDR Hardware Status
+                const hw = document.getElementById('hardware-status');
+                if (data.sdr_linked) {
+                    hw.innerText = 'SDR: LINKED';
+                    hw.style.color = 'var(--success)';
+                } else {
+                    hw.innerText = 'SDR: MOCK MODE';
+                    hw.style.color = '#fbbf24';
+                }
+
+                // Mode Sync
+                const mt = document.getElementById('mode-toggle');
+                mt.innerText = data.mode.toUpperCase();
+                mt.className = data.mode === 'auto' ? 'status-badge badge-success' : 'status-badge badge-danger';
+
+                // Button highlight
+                const freqIdx = [0.43392, 2.412, 2.437, 2.462, 5.8].findIndex(f => Math.abs(f - data.frequency) < 0.01);
+                document.querySelectorAll('.btn-freq').forEach((btn, i) => btn.classList.toggle('active', i === freqIdx));
+
+            } catch (err) { console.error("Update Err:", err); }
+        });
+
+        socket.on('mode_update', (data) => {
+            const mt = document.getElementById('mode-toggle');
+            mt.innerText = data.mode.toUpperCase();
+            mt.className = data.mode === 'auto' ? 'status-badge badge-success' : 'status-badge badge-danger';
+        });
+
+        function setFreq(index) {
+            socket.emit('change_frequency', { index: index });
+        }
+
+        document.getElementById('mode-toggle').onclick = function() {
+            const current = this.innerText.toLowerCase();
+            const next = current === 'autonomous' ? 'manual' : 'auto';
+            socket.emit('set_mode', { mode: next });
+        };
+    </script>
+</body>
+</html>
